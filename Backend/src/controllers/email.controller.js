@@ -4,7 +4,13 @@ import {
   getEmailHistory, 
   resendEmail 
 } from "../services/email.service.js";
-import { validateBrevoConfig, checkBrevoAccountStatus } from "../services/brevoEmail.service.js";
+import { checkBrevoAccountStatus } from "../services/brevoEmail.service.js";
+import {
+  validateMailConfig,
+  verifySmtpConnection,
+  isSmtpConfigured,
+  isBrevoConfigured
+} from "../services/mailer.service.js";
 import { ApiResponse, ApiError } from "../utils/response.js";
 
 /**
@@ -124,15 +130,25 @@ export const resendEmailController = async (req, res) => {
 };
 
 /**
- * Check Brevo configuration status
+ * Check mail service status (free SMTP account + Brevo fallback)
  * GET /api/v1/emails/status
  */
 export const getEmailStatus = async (req, res) => {
-  const configValidation = validateBrevoConfig();
-  const accountStatus = await checkBrevoAccountStatus();
+  const mailConfig = validateMailConfig();
+
+  const smtpStatus = isSmtpConfigured()
+    ? await verifySmtpConnection()
+    : { connected: false, error: "SMTP not configured" };
+
+  const accountStatus = isBrevoConfigured()
+    ? await checkBrevoAccountStatus()
+    : { connected: false, error: "BREVO_API_KEY not configured" };
 
   res.status(200).json(new ApiResponse(200, {
-    config: configValidation,
+    provider: mailConfig.provider,
+    config: mailConfig,
+    smtp: smtpStatus,
+    brevo: accountStatus,
     account: accountStatus,
     timestamp: new Date().toISOString()
   }, "Email service status retrieved"));

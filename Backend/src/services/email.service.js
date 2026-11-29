@@ -14,12 +14,13 @@ import {
   validateTemplate,
   wrapWithBrandedTemplate 
 } from "../utils/templateParser.js";
-import { sendEmailViaBrevo } from "./brevoEmail.service.js";
+import { sendMail } from "./mailer.service.js";
 import { buildAttachments, validateAttachmentSize } from "../utils/pdfGenerator.js";
 
 /**
  * Comprehensive Email Service
- * Orchestrates template loading, parsing, sending via Brevo, and logging
+ * Orchestrates template loading, parsing, sending via the configured mail provider
+ * (free SMTP account first, Brevo as fallback) and logging
  */
 
 /**
@@ -259,11 +260,16 @@ export const sendTemplateEmail = async ({
       }
     }
 
-    // Step 9: Send via Brevo
-    const senderEmail = process.env.BREVO_SENDER_EMAIL;
-    const senderName = process.env.BREVO_SENDER_NAME || "Kleardocs Solutions";
+    // Step 9: Send via the configured mail provider (free SMTP first, Brevo fallback)
+    const senderEmail =
+      process.env.MAIL_SENDER_EMAIL ||
+      process.env.SMTP_FROM ||
+      process.env.BREVO_SENDER_EMAIL ||
+      process.env.SMTP_USER;
+    const senderName =
+      process.env.MAIL_SENDER_NAME || process.env.BREVO_SENDER_NAME || "Kleardocs Solutions";
 
-    const brevoResult = await sendEmailViaBrevo({
+    const mailResult = await sendMail({
       toArray: Array.isArray(toEmails) ? toEmails : [toEmails],
       subject: parsedSubject,
       htmlContent: brandedHtml,
@@ -295,7 +301,8 @@ export const sendTemplateEmail = async ({
       replyTo: replyTo || senderEmail,
       senderName,
       senderEmail,
-      brevoMessageId: brevoResult.messageId,
+      provider: mailResult.provider,
+      brevoMessageId: mailResult.messageId,
       status: "sent",
       attachments: attachments.map(att => ({
         name: att.name,
@@ -308,7 +315,8 @@ export const sendTemplateEmail = async ({
       tags: [...tags, entityType],
       metadata: {
         templateStatus: validation.isValid ? "complete" : "partial",
-        undefinedPlaceholders: validation.missing?.map(m => m.key).join(",") || ""
+        undefinedPlaceholders: validation.missing?.map(m => m.key).join(",") || "",
+        mailProvider: mailResult.provider
       }
     });
 
@@ -317,14 +325,15 @@ export const sendTemplateEmail = async ({
       success: true,
       message: "Email sent successfully",
       data: {
-        messageId: brevoResult.messageId,
+        messageId: mailResult.messageId,
+        provider: mailResult.provider,
         logId: emailLog._id.toString(),
         recipientCount: Array.isArray(toEmails) ? toEmails.length : 1,
         templateName: template.name,
         subject: parsedSubject,
         hasAttachments: attachments.length > 0,
         attachmentNames: attachments.map(att => att.name),
-        brevoResponse: brevoResult.brevoResponse
+        providerResponse: mailResult.response || mailResult.brevoResponse
       }
     };
 
@@ -541,7 +550,7 @@ export const resendEmail = async (logId, userId) => {
   }
 
   // Send using stored data
-  const brevoResult = await sendEmailViaBrevo({
+  const mailResult = await sendMail({
     toArray: originalLog.to,
     subject: originalLog.subject,
     htmlContent: originalLog.htmlContent,
@@ -569,7 +578,8 @@ export const resendEmail = async (logId, userId) => {
     replyTo: originalLog.replyTo,
     senderName: originalLog.senderName,
     senderEmail: originalLog.senderEmail,
-    brevoMessageId: brevoResult.messageId,
+    provider: mailResult.provider,
+    brevoMessageId: mailResult.messageId,
     status: "sent",
     attachments: originalLog.attachments,
     attachmentNames: originalLog.attachmentNames,
@@ -578,7 +588,8 @@ export const resendEmail = async (logId, userId) => {
     tags: [...(originalLog.tags || []), "resend"],
     metadata: {
       originalLogId: logId.toString(),
-      isResend: "true"
+      isResend: "true",
+      mailProvider: mailResult.provider
     }
   });
 
@@ -586,7 +597,8 @@ export const resendEmail = async (logId, userId) => {
     success: true,
     message: "Email resent successfully",
     data: {
-      messageId: brevoResult.messageId,
+      messageId: mailResult.messageId,
+      provider: mailResult.provider,
       logId: newLog._id.toString(),
       originalLogId: logId.toString()
     }

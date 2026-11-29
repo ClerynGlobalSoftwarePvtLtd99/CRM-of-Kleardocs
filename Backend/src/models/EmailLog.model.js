@@ -4,7 +4,8 @@ const { Schema, model } = mongoose;
 
 /**
  * Comprehensive Email Log Schema
- * Tracks all emails sent through Brevo API
+ * Tracks all emails sent through the configured mail provider
+ * (free SMTP account via Nodemailer, or Brevo API)
  */
 const emailLogSchema = new Schema(
   {
@@ -36,8 +37,9 @@ const emailLogSchema = new Schema(
     senderName: { type: String },
     senderEmail: { type: String },
 
-    // Brevo API Response
-    brevoMessageId: { type: String }, // Message ID from Brevo
+    // Provider response
+    provider: { type: String, enum: ["smtp", "brevo"], default: "smtp" }, // mail provider used
+    brevoMessageId: { type: String }, // Message ID returned by the provider
 
     // Attachments
     attachments: [{

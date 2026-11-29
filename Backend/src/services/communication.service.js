@@ -1,6 +1,6 @@
 import EmailLog from "../models/EmailLog.model.js";
 import { LeadHistory } from "../models/Lead.model.js";
-import nodemailer from "nodemailer";
+import { getMailerTransport, getFromHeader, isSmtpConfigured } from "./mailer.service.js";
 import path from "path";
 import fs from "fs";
 import { ApiError } from "../utils/response.js";
@@ -58,23 +58,18 @@ export const logCommunication = async ({ type, recipientId, recipientType, templ
  */
 export const sendEmail = async ({ to, subject, html, customerId, leadId, templateId, templateName, userId, attachments = [] }) => {
   try {
-    // Configure Transporter (Fallback to JSON for logging if no SMTP)
-    let transporter;
-    if (process.env.SMTP_HOST && process.env.SMTP_USER) {
-      transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: process.env.SMTP_PORT || 587,
-        secure: process.env.SMTP_PORT == 465,
-        auth: {
-          user: process.env.SMTP_USER,
-          pass: process.env.SMTP_PASS,
-        },
-      });
-    } else {
-      // Dummy logger transport if no SMTP set
-      transporter = nodemailer.createTransport({
-        jsonTransport: true
-      });
+    // Configure Transporter (free SMTP account, or JSON preview when unconfigured)
+    const smtpReady = isSmtpConfigured();
+    if (!smtpReady && process.env.NODE_ENV === "production") {
+      // Never pretend to send in production - a preview transport reports success while
+      // nothing leaves the server, which is how silent mail failures happen.
+      throw new ApiError(
+        503,
+        "Email is not configured on this server. Add SMTP_USER and SMTP_PASS (free mail App Password) or send through Brevo."
+      );
+    }
+    const transporter = getMailerTransport();
+    if (!smtpReady) {
       console.log("[MAILER] SMTP not configured. Using JSON logger.");
     }
 
@@ -137,8 +132,10 @@ export const sendEmail = async ({ to, subject, html, customerId, leadId, templat
       });
     }
 
+    const from = getFromHeader();
+
     const mailOptions = {
-      from: process.env.SMTP_FROM || '"Kleardocs Solutions Private Limited" <kleardocssolutions@gmail.com>',
+      from: { name: from.name, address: from.address },
       to,
       subject,
       html: brandedHtml,
@@ -147,10 +144,10 @@ export const sendEmail = async ({ to, subject, html, customerId, leadId, templat
 
     const info = await transporter.sendMail(mailOptions);
     
-    if (!process.env.SMTP_HOST) {
+    if (!smtpReady) {
       console.log("[MAILER] PREVIEW:", JSON.stringify(info.message, null, 2));
     } else {
-      console.log(`[MAILER] Email sent: ${info.messageId}`);
+      console.log(`[MAILER] Email sent via ${from.address}: ${info.messageId}`);
     }
 
     await logCommunication({

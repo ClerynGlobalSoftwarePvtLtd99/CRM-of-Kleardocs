@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "build": "npm install"
+    "build": "npm install",
+    "mail:check": "node src/scripts/checkMail.js",
+    "mail:test": "node src/scripts/checkMail.js --send"
   },
   "keywords": [],
   "author": "",
