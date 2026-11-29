@@ -271,6 +271,23 @@ export const explainProviderError = (error, provider) => {
 };
 
 /**
+ * Providers expect a bare email address, but callers often pass the display-name form
+ * ("Kleardocs" <mail@kleardocs.com>) straight from SMTP_FROM. Split it so neither the
+ * SMTP nor the Brevo payload receives an invalid address.
+ * @param {Object} params
+ * @returns {Object}
+ */
+export const normalizeSender = (params) => {
+  const displayName = parseDisplayName(params.senderEmail);
+  return {
+    ...params,
+    senderEmail: parseAddress(params.senderEmail) || clean(params.senderEmail),
+    senderName: clean(params.senderName) || displayName || "",
+    replyTo: parseAddress(params.replyTo) || clean(params.replyTo)
+  };
+};
+
+/**
  * Send an email using whichever mail provider is configured.
  * Keeps the same argument shape as sendEmailViaBrevo so callers do not change.
  * @returns {Promise<Object>} - { success, messageId, provider, ... }
@@ -302,7 +319,7 @@ export const sendMail = async (params) => {
     );
   }
 
-  const payload = { ...params, toArray: recipients };
+  const payload = normalizeSender({ ...params, toArray: recipients });
 
   try {
     if (provider === "smtp") {
@@ -406,6 +423,7 @@ export default {
   getFromHeader,
   parseAddress,
   detectSmtpPreset,
+  normalizeSender,
   explainProviderError,
   isSmtpConfigured,
   isBrevoConfigured,
