@@ -15,6 +15,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
+import toast from "react-hot-toast";
 import { fetchUsers } from "../../redux/slices/usersSlice";
 import { fetchServices } from "../../redux/slices/servicesSlice";
 
@@ -182,6 +183,7 @@ const AddLeadModal = ({ onClose, onSubmit }) => {
     name: "",
     phone: "",
     companyName: "",
+    cin: "",
     service: activeServices[0]?.name || "", // Default to first active service
     source: SOURCES[1], // Facebook
     type: CLIENT_TYPES[0], // Hot
@@ -211,19 +213,29 @@ const AddLeadModal = ({ onClose, onSubmit }) => {
       return;
     }
 
+    if (name === "cin") {
+      setFormData((prev) => ({ ...prev, [name]: value.toUpperCase() }));
+      return;
+    }
+
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!formData.name.trim() || !formData.phone.trim()) {
+    if (!formData.name.trim() || !formData.phone.trim() || !formData.cin.trim()) {
       toast.error("Please fill in all required fields");
       return;
     }
 
     if (formData.phone.length !== 10) {
       toast.error("Phone number must be exactly 10 digits");
+      return;
+    }
+
+    if (!formData.agentId) {
+      toast.error("Please select an agent");
       return;
     }
 
@@ -234,6 +246,7 @@ const AddLeadModal = ({ onClose, onSubmit }) => {
         name: formData.name,
         phone: formData.phone,
         companyName: formData.companyName,
+        cin: formData.cin.trim(),
         source: formData.source,
         type: formData.type,
         priority: formData.priority,
@@ -310,6 +323,21 @@ const AddLeadModal = ({ onClose, onSubmit }) => {
                 value={formData.companyName}
                 onChange={handleChange}
                 className="w-full rounded-md border border-text-primary bg-bg-secondary px-3 py-2.5 text-sm text-text-primary outline-none placeholder:text-text-secondary focus:border-yellow-500"
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="mb-1 block text-sm font-medium text-text-primary">
+                CIN <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                name="cin"
+                required
+                placeholder="Enter CIN manually (e.g. U72900WB2024PTC123456)"
+                value={formData.cin}
+                onChange={handleChange}
+                className="w-full rounded-md border border-text-primary bg-bg-secondary px-3 py-2.5 text-sm uppercase text-text-primary outline-none placeholder:normal-case placeholder:text-text-secondary focus:border-yellow-500"
               />
             </div>
 

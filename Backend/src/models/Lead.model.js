@@ -21,6 +21,7 @@ const leadSchema = new mongoose.Schema(
     name: { type: String, required: true },
     phone: { type: String, required: true },
     companyName: { type: String },
+    cin: { type: String },
     service: { type: mongoose.Schema.Types.ObjectId, ref: "Service" },
     source: {
       type: String,

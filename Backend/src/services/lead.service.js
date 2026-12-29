@@ -13,12 +13,13 @@ export const getLeads = async (query) => {
 
   const filter = {};
 
-  // Text search across name, phone, companyName
+  // Text search across name, phone, companyName, CIN
   if (search) {
     filter.$or = [
       { name: { $regex: search, $options: "i" } },
       { phone: { $regex: search, $options: "i" } },
-      { companyName: { $regex: search, $options: "i" } }
+      { companyName: { $regex: search, $options: "i" } },
+      { cin: { $regex: search, $options: "i" } }
     ];
   }
 
@@ -66,6 +67,7 @@ export const getLeads = async (query) => {
 export const createLead = async (data, userId) => {
   const lead = await Lead.create({
     ...data,
+    cin: String(data.cin || "").trim().toUpperCase(),
     service: data.serviceId,
     agent: data.agentId,
     createdBy: userId
@@ -109,6 +111,7 @@ export const updateLead = async (leadId, data, userId) => {
   if (data.name && data.name !== lead.name) changes.push(`name from '${lead.name}' to '${data.name}'`);
   if (data.phone && data.phone !== lead.phone) changes.push(`phone from '${lead.phone}' to '${data.phone}'`);
   if (data.companyName && data.companyName !== lead.companyName) changes.push(`company name from '${lead.companyName}' to '${data.companyName}'`);
+  if (data.cin && String(data.cin).trim().toUpperCase() !== (lead.cin || "")) changes.push(`CIN from '${lead.cin || "None"}' to '${String(data.cin).trim().toUpperCase()}'`);
   if (data.address && data.address !== lead.address) changes.push(`address from '${lead.address}' to '${data.address}'`);
   if (data.state && data.state !== lead.state) changes.push(`state from '${lead.state}' to '${data.state}'`);
   if (data.source && data.source !== lead.source) changes.push(`source from '${lead.source}' to '${data.source}'`);
@@ -131,9 +134,18 @@ export const updateLead = async (leadId, data, userId) => {
       }
   }
 
+  const updatePayload = {
+    ...data,
+    service: data.serviceId || lead.service,
+    agent: data.agentId || lead.agent
+  };
+  if (data.cin !== undefined) {
+    updatePayload.cin = String(data.cin).trim().toUpperCase();
+  }
+
   const updated = await Lead.findByIdAndUpdate(
     leadId,
-    { ...data, service: data.serviceId || lead.service, agent: data.agentId || lead.agent },
+    updatePayload,
     { new: true }
   ).populate("service", "name").populate("agent", "name email");
 

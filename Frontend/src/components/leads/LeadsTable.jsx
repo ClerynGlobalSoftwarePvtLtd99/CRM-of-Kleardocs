@@ -85,6 +85,9 @@ const LeadsTable = ({ leads, loading, onLeadClick }) => {
                         ? (lead.companyName.length > 10 ? lead.companyName.substring(0, 10) + "..." : lead.companyName)
                         : "No Company"}
                     </span>
+                    <span className="text-[11px] text-text-secondary font-bold tracking-wider" title={lead.cin}>
+                      CIN: {lead.cin || "—"}
+                    </span>
                     <span className="text-sm text-crm-orange font-black italic uppercase leading-none mt-1 truncate">
                       {lead.service?.name || "No Service"}
                     </span>

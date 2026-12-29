@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { X, Save } from "lucide-react";
+import toast from "react-hot-toast";
 import { useSelector, useDispatch } from "react-redux";
 import { fetchServices } from "../../../redux/slices/servicesSlice";
 import { 
@@ -27,6 +28,7 @@ const EditContactModal = ({ lead, onClose, onUpdate }) => {
     name: lead.name || "",
     phone: lead.phone || "",
     companyName: lead.companyName || "",
+    cin: lead.cin || "",
     serviceName: currentServiceName,  // display name for the dropdown
     source: lead.source || "",
     type: lead.type || "",            // Hot/Cold/Warm — the actual lead type
@@ -46,6 +48,7 @@ const EditContactModal = ({ lead, onClose, onUpdate }) => {
       name: formData.name,
       phone: formData.phone,
       companyName: formData.companyName,
+      cin: formData.cin.trim(),
       source: formData.source,
       type: formData.type,
       priority: formData.priority,
@@ -54,6 +57,11 @@ const EditContactModal = ({ lead, onClose, onUpdate }) => {
       state: formData.state,
       ...(selectedService && { serviceId: selectedService._id }),
     };
+
+    if (!formData.cin.trim()) {
+      toast.error("CIN is required");
+      return;
+    }
 
     if (formData.phone.length !== 10) {
       toast.error("Phone number must be exactly 10 digits");
@@ -68,6 +76,10 @@ const EditContactModal = ({ lead, onClose, onUpdate }) => {
     if (field === 'phone') {
       const onlyDigits = value.replace(/\D/g, "").substring(0, 10);
       setFormData(prev => ({ ...prev, [field]: onlyDigits }));
+      return;
+    }
+    if (field === 'cin') {
+      setFormData(prev => ({ ...prev, [field]: value.toUpperCase() }));
       return;
     }
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -113,6 +125,18 @@ const EditContactModal = ({ lead, onClose, onUpdate }) => {
               value={formData.companyName}
               onChange={(e) => handleChange('companyName', e.target.value)}
               className="w-full bg-transparent border border-bg-tertiary rounded-md p-3 text-text-primary outline-none focus:border-crm-orange transition-colors"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-text-secondary uppercase">CIN *</label>
+            <input
+              type="text"
+              required
+              value={formData.cin}
+              onChange={(e) => handleChange('cin', e.target.value)}
+              placeholder="e.g. U72900WB2024PTC123456"
+              className="w-full bg-transparent border border-bg-tertiary rounded-md p-3 uppercase text-text-primary outline-none focus:border-crm-orange transition-colors placeholder:normal-case"
             />
           </div>
 

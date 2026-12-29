@@ -75,6 +75,10 @@ const LeadDetailsCard = ({
                   <span className="text-sm font-black text-text-primary">{lead.companyName}</span>
                 </div>
                 <div className="flex flex-col">
+                  <span className="text-[10px] font-black uppercase text-text-secondary opacity-60 mb-1">CIN:</span>
+                  <span className="text-sm font-black text-text-primary">{lead.cin || "—"}</span>
+                </div>
+                <div className="flex flex-col">
                   <span className="text-[10px] font-black uppercase text-text-secondary opacity-60 mb-1">Service:</span>
                   <span className="text-sm font-black text-text-primary">{lead.service?.name || "Startup India Registration"}</span>
                 </div>

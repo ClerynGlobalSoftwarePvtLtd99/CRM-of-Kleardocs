@@ -77,7 +77,7 @@ const LeadsFilter = ({ onFilterChange, filters: externalFilters = {} }) => {
           <div className="relative">
             <input
               name="search"
-              placeholder="Name / Phone / Company"
+              placeholder="Name / Phone / Company / CIN"
               value={filters.search}
               onChange={handleChange}
               className="w-full bg-bg-primary border border-bg-tertiary rounded-xl px-4 py-2.5 text-sm font-bold text-text-primary outline-none focus:ring-2 focus:ring-crm-orange/20 focus:border-crm-orange transition-all pr-10"

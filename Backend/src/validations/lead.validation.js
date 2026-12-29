@@ -6,6 +6,7 @@ export const createLeadSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   phone: z.string().length(10, "Phone must be exactly 10 digits"),
   companyName: z.string().optional(),
+  cin: z.string().trim().min(1, "CIN is required"),
   serviceId: mongoId.optional(),
   source: z.enum(["Instagram", "Facebook", "YouTube", "WhatsApp", "Referral", "Website", "Cold Call", "Other"]).optional(),
   type: z.enum(["Hot", "Cold", "Warm"]).optional(),
