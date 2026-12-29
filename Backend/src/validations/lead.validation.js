@@ -44,6 +44,7 @@ export const updateEmailsSchema = z.object({
 // Aligned to match frontend COMPANY_TYPES constant
 export const convertToCustomerSchema = z.object({
   companyName: z.string().min(2),
+  cin: z.string().optional(),
   address: z.string().min(2),
   state: z.string().min(2),
   gst: z.string().optional(),

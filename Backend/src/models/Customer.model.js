@@ -58,6 +58,7 @@ const customerSchema = new mongoose.Schema(
     name: { type: String, required: true },
     phone: { type: String, required: true },
     companyName: { type: String },
+    cin: { type: String },
     address: { type: String },
     state: { type: String },
     gst: { type: String },

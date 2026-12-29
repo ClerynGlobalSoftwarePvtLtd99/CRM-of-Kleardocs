@@ -9,6 +9,7 @@ const NewCustomerModal = ({ onClose, onAdd }) => {
     name: "",
     phone: "",
     companyName: "",
+    cin: "",
     address: "",
     state: "WEST BENGAL",
     gst: "",
@@ -46,6 +47,10 @@ const NewCustomerModal = ({ onClose, onAdd }) => {
     if (name === 'phone') {
       const onlyDigits = value.replace(/\D/g, "").substring(0, 10);
       setFormData(prev => ({ ...prev, [name]: onlyDigits }));
+      return;
+    }
+    if (name === 'cin') {
+      setFormData(prev => ({ ...prev, cin: value.toUpperCase() }));
       return;
     }
     setFormData((prev) => ({
@@ -124,6 +129,17 @@ const NewCustomerModal = ({ onClose, onAdd }) => {
                 onChange={handleChange} 
                 placeholder="Business Name"
                 required 
+              />
+            </div>
+
+            <div className="md:col-span-2 fieldset-input">
+              <span className="fieldset-label">CIN</span>
+              <input 
+                name="cin" 
+                value={formData.cin} 
+                onChange={handleChange} 
+                placeholder="e.g. U72900WB2024PTC123456"
+                className="uppercase placeholder:normal-case"
               />
             </div>
 

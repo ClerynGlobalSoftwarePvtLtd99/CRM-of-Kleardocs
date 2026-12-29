@@ -50,6 +50,10 @@ const EditCustomerModal = ({ customer, onClose, onUpdate }) => {
       setFormData(prev => ({ ...prev, [name]: onlyDigits }));
       return;
     }
+    if (name === 'cin') {
+      setFormData(prev => ({ ...prev, cin: value.toUpperCase() }));
+      return;
+    }
     setFormData((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
@@ -114,6 +118,16 @@ const EditCustomerModal = ({ customer, onClose, onUpdate }) => {
             <div className="md:col-span-2 fieldset-input">
               <span className="fieldset-label">Company Name *</span>
               <input name="companyName" value={formData.companyName} onChange={handleChange} required />
+            </div>
+            <div className="md:col-span-2 fieldset-input">
+              <span className="fieldset-label">CIN</span>
+              <input
+                name="cin"
+                value={formData.cin || ''}
+                onChange={handleChange}
+                placeholder="e.g. U72900WB2024PTC123456"
+                className="uppercase placeholder:normal-case"
+              />
             </div>
             <div className="md:col-span-2 fieldset-input">
               <span className="fieldset-label">Address *</span>

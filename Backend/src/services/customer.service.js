@@ -36,7 +36,8 @@ export const getCustomers = async (query) => {
     filter.$or = [
       { name: { $regex: search, $options: "i" } },
       { phone: { $regex: search, $options: "i" } },
-      { companyName: { $regex: search, $options: "i" } }
+      { companyName: { $regex: search, $options: "i" } },
+      { cin: { $regex: search, $options: "i" } }
     ];
   }
 

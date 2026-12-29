@@ -131,6 +131,18 @@ export const generateBoardResolution = async (customer, data, res) => {
     " ",
   );
 
+  // CIN: entered on the customer, else carried over from the lead it was converted from
+  let cin = (data.cin || customer.cin || "").trim();
+  if (!cin && customer.leadId) {
+    try {
+      const { default: Lead } = await import("../models/Lead.model.js");
+      const leadDoc = await Lead.findById(customer.leadId).select("cin").lean();
+      cin = (leadDoc?.cin || "").trim();
+    } catch (e) {
+      console.error("Error fetching lead CIN for board resolution:", e);
+    }
+  }
+
   const director = customer.directors && customer.directors.length > 0
       ? customer.directors[0]
       : {};
@@ -196,6 +208,14 @@ export const generateBoardResolution = async (customer, data, res) => {
     .fontSize(16)
     .fillColor(lightBlueColor)
     .text(companyName, { align: "center" });
+
+  if (cin) {
+    doc
+      .font("Poppins-Medium")
+      .fontSize(10.5)
+      .fillColor(lightBlueColor)
+      .text(`CIN: ${cin.toUpperCase()}`, { align: "center" });
+  }
 
   doc
     .font("Poppins-Regular")

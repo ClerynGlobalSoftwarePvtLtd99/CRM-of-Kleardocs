@@ -53,7 +53,7 @@ const CustomersFilter = ({ filters, setFilters, onClear }) => {
           <input
             type="text"
             name="search"
-            placeholder="Search..."
+            placeholder="Search Name / Phone / Company / CIN"
             value={localFilters.search}
             onChange={handleChange}
             className="w-full pl-9 pr-4 py-2 bg-[var(--color-bg-primary)] border border-[var(--color-bg-tertiary)] rounded-lg focus:outline-none focus:border-[var(--color-accent)] transition-colors text-[var(--color-text-primary)] text-sm h-[38px]"

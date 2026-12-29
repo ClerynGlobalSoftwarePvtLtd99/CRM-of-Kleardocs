@@ -14,6 +14,7 @@ export const createCustomerSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   phone: z.string().length(10, "Phone must be exactly 10 digits"),
   companyName: z.string().optional(),
+  cin: z.string().optional(),
   address: z.string().optional(),
   state: z.string().optional(),
   gst: z.string().optional(),

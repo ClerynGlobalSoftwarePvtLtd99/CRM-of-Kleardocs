@@ -351,6 +351,7 @@ export const convertToCustomer = async (leadId, data, userId) => {
     phone: lead.phone,
     emails: lead.emails,
     companyName: data.companyName,
+    cin: data.cin || lead.cin,
     address: data.address,
     state: data.state,
     gst: data.gst,

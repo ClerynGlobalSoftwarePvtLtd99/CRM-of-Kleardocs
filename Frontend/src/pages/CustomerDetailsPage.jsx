@@ -257,6 +257,7 @@ const CustomerDetailsPage = () => {
                 <h6 className="text-[1.1rem] leading-[1.6]"><b className="font-bold">Customer Name:</b> {customer.name}</h6>
                 <h6 className="text-[1.1rem] leading-[1.6]"><b className="font-bold">Customer Phone:</b> {customer.phone}</h6>
                 <h6 className="text-[1.1rem] leading-[1.6]"><b className="font-bold">Company Name:</b> {customer.companyName}</h6>
+                <h6 className="text-[1.1rem] leading-[1.6]"><b className="font-bold">CIN:</b> {customer.cin || 'N/A'}</h6>
                 <h6 className="text-[1.1rem] leading-[1.6]"><b className="font-bold">Type:</b> {customer.type}</h6>
                 <h6 className="text-[1.1rem] leading-[1.6]"><b className="font-bold">Onboarding Date:</b> {customer.onboardingDate ? new Date(customer.onboardingDate).toLocaleDateString('en-GB') : 'N/A'}</h6>
                 <h6 className="text-[1.1rem] leading-[1.6]"><b className="font-bold">Incorporation Date:</b> {customer.incorporationDate ? new Date(customer.incorporationDate).toLocaleDateString('en-GB') : 'N/A'}</h6>
