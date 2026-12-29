@@ -141,7 +141,12 @@ export const generateBoardResolutionPdf = async (customer, date, action = 'view'
   doc.setFont("helvetica", "bold");
   doc.text("RESOLUTION", pageWidth / 2, resolutionY, { align: "center" });
 
-  const resolutionText = `"RESOLVED THAT ${customer.companyName || customer.customerName || 'the Company'} shall be authorized to operate and carry on its business activities as per the objects and provisions mentioned in the Memorandum of Association and Articles of Association of the Company. The Board of Directors hereby approves and ratifies all actions taken by the directors and officers of the Company in the ordinary course of business."`;
+  const auditorName = (customer.auditorName || '').trim() || 'Mr. SUNIL MURMURIA';
+  const auditorMembershipNumber = (customer.auditorMembershipNumber || '').trim() || '052943';
+  const auditorFirm = (customer.auditorFirm || '').trim() || 'M/S. MURMURIA & ASSOCIATES';
+  const auditorFirmRegistrationNumber = (customer.auditorFirmRegistrationNumber || '').trim() || '316188E';
+  const directorName = ((customer.directors && customer.directors[0] && customer.directors[0].name) || 'DIRECTOR NAME').toUpperCase();
+  const resolutionText = `RESOLVED THAT Pursuant to the provisions of section 139 and 142 of the companies Act, 2013 read with Rule 3 of the companies (Audit and Auditors) Rules, 2014 and other applicable provisions of the companies Act, 2013 read with rules made thereunder (including any statutory modification(s) or re-enactment there of for the time being in force) , consent of the Board be and is hereby accorded to appoint ${auditorName}, Membership Number – ${auditorMembershipNumber} Firm ${auditorFirm}. (Firm Registration No- ${auditorFirmRegistrationNumber}) as First Auditors of the company to hold office till the conclusion of the First Annual General Meeting of the company, to examine and audit the accounts of the company, on such remuneration as may be mutually agreed upon between ${directorName}, Director of the company and the Auditors.`;
 
   doc.setFontSize(10);
   doc.setFont("helvetica", "normal");
