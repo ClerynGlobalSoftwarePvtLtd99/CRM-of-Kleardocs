@@ -29,12 +29,65 @@ export const getEmailCountStats = async (startDate, endDate) => {
   };
 };
 
+export const DEFAULT_FIRM_DETAILS = {
+  firmName: "M/s. MURMURIA & ASSOCIATES",
+  firmRegistrationNumber: "316188E",
+  firmAddress: "NETAJI NAGAR, NSC BOSE, KOLKATA, 700090",
+  proprietorName: "CA Sunil Murmuria",
+  membershipNumber: "052943",
+};
+
+// Values seeded for the previous firm (Jagjyot Singh & Associates). A stored value
+// equal to one of these is treated as unset and replaced by the new CA defaults.
+const LEGACY_FIRM_VALUES = {
+  firmName: ["m/s. jagjyot singh and associates", "m/s. jagjyot singh and associates."],
+  firmRegistrationNumber: ["333567e"],
+  firmAddress: ["plot 51, block bb - 102, shantipally, sarat park, kolkata - 700107"],
+  proprietorName: ["ca jagjyot singh"],
+  membershipNumber: ["319799"],
+};
+
+const normalizeFirmText = (value) =>
+  String(value || "").trim().replace(/[–—]/g, "-").replace(/\s+/g, " ").toLowerCase();
+
+const resolveFirmField = (key, value) => {
+  const trimmed = String(value ?? "").trim();
+  if (!trimmed || LEGACY_FIRM_VALUES[key].includes(normalizeFirmText(trimmed))) {
+    return DEFAULT_FIRM_DETAILS[key];
+  }
+  return trimmed;
+};
+
 export const getSystemSettings = async () => {
   let settings = await SystemSetting.findOne();
   if (!settings) {
     settings = await SystemSetting.create({});
+    return settings;
   }
+  let changed = false;
+  for (const key of Object.keys(DEFAULT_FIRM_DETAILS)) {
+    const resolved = resolveFirmField(key, settings[key]);
+    if (resolved !== String(settings[key] ?? "").trim()) {
+      settings[key] = resolved;
+      changed = true;
+    }
+  }
+  if (changed) await settings.save();
   return settings;
+};
+
+export const getFirmDetails = async () => {
+  try {
+    const settings = await getSystemSettings();
+    const details = {};
+    for (const key of Object.keys(DEFAULT_FIRM_DETAILS)) {
+      details[key] = resolveFirmField(key, settings[key]);
+    }
+    return details;
+  } catch (e) {
+    console.error("Error fetching firm settings:", e);
+    return { ...DEFAULT_FIRM_DETAILS };
+  }
 };
 
 export const updateSystemSettings = async (data) => {

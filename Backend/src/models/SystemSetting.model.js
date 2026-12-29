@@ -17,11 +17,11 @@ const systemSettingSchema = new mongoose.Schema({
   isoTemplate: { type: String, default: "Service List" },
   
   // Firm Details (For Reports)
-  firmName: { type: String, default: "M/s. JAGJYOT SINGH AND ASSOCIATES" },
-  firmRegistrationNumber: { type: String, default: "333567E" },
-  firmAddress: { type: String, default: "PLOT 51, BLOCK BB – 102, SHANTIPALLY, SARAT PARK, KOLKATA – 700107" },
-  proprietorName: { type: String, default: "CA Jagjyot Singh" },
-  membershipNumber: { type: String, default: "319799" }
+  firmName: { type: String, default: "M/s. MURMURIA & ASSOCIATES" },
+  firmRegistrationNumber: { type: String, default: "316188E" },
+  firmAddress: { type: String, default: "NETAJI NAGAR, NSC BOSE, KOLKATA, 700090" },
+  proprietorName: { type: String, default: "CA Sunil Murmuria" },
+  membershipNumber: { type: String, default: "052943" }
 }, { timestamps: true });
 
 export default mongoose.model("SystemSetting", systemSettingSchema);

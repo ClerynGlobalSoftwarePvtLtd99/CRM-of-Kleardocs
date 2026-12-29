@@ -15,11 +15,11 @@ const ConsentLetterModal = ({ customer, onClose }) => {
 
   // Fallback firm details if settings aren't populated
   const firmDetails = {
-    firmName: settings?.firmName || "M/s. JAGJYOT SINGH AND ASSOCIATES.",
-    firmRegistrationNumber: settings?.firmRegistrationNumber || "333567E",
-    firmAddress: settings?.firmAddress || "PLOT 51, BLOCK BB – 102, SHANTIPALLY, SARAT PARK, KOLKATA – 700107",
-    proprietorName: settings?.proprietorName || "CA Jagjyot Singh",
-    membershipNumber: settings?.membershipNumber || "319799"
+    firmName: settings?.firmName || "M/s. MURMURIA & ASSOCIATES",
+    firmRegistrationNumber: settings?.firmRegistrationNumber || "316188E",
+    firmAddress: settings?.firmAddress || "NETAJI NAGAR, NSC BOSE, KOLKATA, 700090",
+    proprietorName: settings?.proprietorName || "CA Sunil Murmuria",
+    membershipNumber: settings?.membershipNumber || "052943"
   };
 
   const handleDownloadPDF = async () => {

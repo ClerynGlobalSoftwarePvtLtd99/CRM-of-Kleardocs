@@ -3,6 +3,7 @@ import { fileURLToPath } from "url";
 import path from "path";
 import puppeteer from "puppeteer";
 import fs from "fs";
+import { getFirmDetails, DEFAULT_FIRM_DETAILS } from "./settings.service.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -131,11 +132,18 @@ export const generateBoardResolution = async (customer, data, res) => {
   const directorName = (director.name || "DIRECTOR NAME").toUpperCase();
   const directorDin = director.din || "DIN NOT PROVIDED";
 
-  // Auditor for the resolution: per-customer values when filled, otherwise the default.
-  const auditorName = (customer.auditorName || "").trim() || "Mr. SUNIL MURMURIA";
-  const auditorMembershipNumber = (customer.auditorMembershipNumber || "").trim() || "052943";
-  const auditorFirm = (customer.auditorFirm || "").trim() || "M/S. MURMURIA & ASSOCIATES";
-  const auditorFirmRegistrationNumber = (customer.auditorFirmRegistrationNumber || "").trim() || "316188E";
+  // Auditor for the resolution: per-customer values when filled, else Settings → Firm Details.
+  const firmDetails = await getFirmDetails();
+  const settingsProprietor = firmDetails.proprietorName.toUpperCase();
+  // Default CA keeps the firm's Board Resolution wording ("Mr. SUNIL MURMURIA").
+  const settingsAuditorName =
+    settingsProprietor === DEFAULT_FIRM_DETAILS.proprietorName.toUpperCase()
+      ? "Mr. SUNIL MURMURIA"
+      : settingsProprietor;
+  const auditorName = (customer.auditorName || "").trim() || settingsAuditorName;
+  const auditorMembershipNumber = (customer.auditorMembershipNumber || "").trim() || firmDetails.membershipNumber;
+  const auditorFirm = (customer.auditorFirm || "").trim() || firmDetails.firmName.toUpperCase();
+  const auditorFirmRegistrationNumber = (customer.auditorFirmRegistrationNumber || "").trim() || firmDetails.firmRegistrationNumber;
 
   const dateObj = data.date ? new Date(data.date) : new Date();
   const day = dateObj.getDate();
@@ -259,6 +267,9 @@ export const generateConsentLetter = async (customer, data, res) => {
     console.error("ERROR: Customer object is null or undefined!");
     throw new Error("Customer data is missing");
   }
+
+  const firmDetails = await getFirmDetails();
+  const firmShortName = firmDetails.firmName.replace(/^\s*M\/s\.?\s*/i, "").trim();
 
   // ===== SAFE HELPERS FOR DYNAMIC DATA =====
 
@@ -674,279 +685,259 @@ export const generateConsentLetter = async (customer, data, res) => {
 
   // Load images from assets folder
   const assetsPath = path.join(__dirname, "../assets/consent-letter/");
-  const logoPath = path.join(assetsPath, "CA-title image.png");
-  const signaturePath = path.join(assetsPath, "Signature.png");
-  const stampPath = path.join(assetsPath, "DDCA.png");
+  const logoPath = path.join(assetsPath, "MurmuriaLogo.jpeg");
+  const signaturePath = path.join(assetsPath, "MurmuriaSignature.png");
+  const stampPath = path.join(assetsPath, "MurmuriaStamp.png");
 
-  // Create PDF using PDFKit with images - Single Page Layout (Reference: Screenshot 1)
-  const doc = new PDFDocument({ margin: 50, size: "A4" });
+  const doc = new PDFDocument({
+    size: "A4",
+    margins: { top: 36, bottom: 0, left: 36, right: 36 },
+  });
   doc.pipe(res);
 
   const blackColor = "#000000";
-  const footerColor = "#2F5597";
-  let currentY = 50;
+  const left = 36;
+  const contentWidth = 523;
+  const bodyFont = "Helvetica";
+  const boldFont = "Helvetica-Bold";
+  const bodySize = 12;
+  // 12pt line on a 14.65pt step - one blank line separates the blocks
+  const lineStep = 14.65;
 
-  // --- Header with Logo ---
+  doc.fillColor(blackColor).lineGap(0.5);
+
+  // --- Header: logo + firm name ---
   try {
     if (fs.existsSync(logoPath)) {
-      doc.image(logoPath, 50, currentY, { width: 60, height: 50 });
-      doc
-        .font("Times-Bold")
-        .fontSize(14)
-        .fillColor(blackColor)
-        .text("BRAHMANADA & CO.", 120, currentY + 8);
-      doc
-        .font("Times-Bold")
-        .fontSize(11)
-        .text("CHARTERED ACCOUNTANTS", 120, currentY + 28);
-      currentY += 70;
-    } else {
-      doc
-        .font("Times-Bold")
-        .fontSize(16)
-        .fillColor(blackColor)
-        .text("BRAHMANADA & CO.", { align: "center" });
-      doc
-        .font("Times-Bold")
-        .fontSize(12)
-        .text("CHARTERED ACCOUNTANTS", { align: "center" });
-      currentY = doc.y + 25;
+      doc.image(logoPath, 13.5, 13.9, { width: 67.5, height: 48.7 });
     }
   } catch (err) {
     console.error("Error loading logo:", err);
-    doc
-      .font("Times-Bold")
-      .fontSize(16)
-      .fillColor(blackColor)
-      .text("BRAHMANADA & CO.", { align: "center" });
-    doc
-      .font("Times-Bold")
-      .fontSize(12)
-      .text("CHARTERED ACCOUNTANTS", { align: "center" });
-    currentY = doc.y + 25;
   }
+  doc
+    .font(boldFont)
+    .fontSize(18)
+    .fillColor(blackColor)
+    .text(firmShortName.toUpperCase(), 88.6, 24, { lineBreak: false })
+    .text("CHARTERED ACCOUNTANTS", 88.6, 45.4, { lineBreak: false });
+
+  doc.font(bodyFont).fontSize(bodySize).fillColor(blackColor);
+  let currentY = 78;
 
   // --- Recipient Block ---
-  doc
-    .font("Times-Bold")
-    .fontSize(10.5)
-    .fillColor(blackColor)
-    .text("TO,", 50, currentY);
-  doc.text("THE BOARD OF DIRECTORS", 50, doc.y);
-  doc.text(companyName, 50, doc.y);
-  doc.font("Times-Roman").text(companyAddress, 50, doc.y);
+  doc.font(boldFont).text("TO,", left, currentY, { width: contentWidth });
+  doc.font(bodyFont).text("THE BOARD OF DIRECTORS", { width: contentWidth });
+  doc.font(boldFont).text(companyName, { width: contentWidth });
+  currentY = doc.y + lineStep;
 
-  // Separator Pipe line as seen in Screenshot 2
-  doc.moveDown(0.5);
-  doc.text(" ", 50, doc.y);
-  doc.moveDown(0.2);
-  currentY = doc.y;
+  // --- Recipient Address ---
+  doc
+    .font(bodyFont)
+    .text(companyAddress, left, currentY, { width: contentWidth });
+  currentY = doc.y + lineStep;
 
   // --- Date Line ---
-  doc
-    .font("Times-Roman")
-    .fontSize(10.5)
-    .text(`Date: ${formattedLetterDate}`, 50, currentY);
-  currentY += 18;
+  doc.text(`Date: ${formattedLetterDate}`, left, currentY, {
+    width: contentWidth,
+  });
+  currentY = doc.y + lineStep;
 
   // --- Subject Line ---
-  // Precise Bold for "Subject:"
-  doc.font("Times-Bold").text("Subject: ", 50, currentY, { continued: true });
   doc
-    .font("Times-Roman")
+    .font(boldFont)
+    .text("Subject:", left, currentY, { width: contentWidth, continued: true });
+  doc
+    .font(bodyFont)
     .text(
-      "Consent to act as First Auditor and Certificate under Section 139(6) of the Companies Act, 2013.",
-      { align: "justify" },
+      " Consent to act as First Auditor and Certificate under Section 139(6) of the Companies Act, 2013.",
+      { width: contentWidth },
     );
-  currentY = doc.y + 14;
+  currentY = doc.y + lineStep;
 
   // --- Salutation ---
-  doc.font("Times-Roman").text("Dear Sir/Madam,", 50, currentY);
-  currentY += 14;
+  doc.text("Dear Sir/Madam,", left, currentY, { width: contentWidth });
+  currentY = doc.y + lineStep;
 
   // --- Body Paragraph 1 ---
-  doc.font("Times-Roman").lineGap(3);
-  doc.text("We, ", 50, currentY, { continued: true, width: 510 });
-  doc.font("Times-Bold").text("M/s. BRAHMANADA & CO.", { continued: true });
+  doc.font(bodyFont).text("We, ", left, currentY, {
+    width: contentWidth,
+    continued: true,
+  });
+  doc.font(boldFont).text(firmDetails.firmName, { continued: true });
   doc
-    .font("Times-Roman")
+    .font(bodyFont)
     .text(
       ", Chartered Accountants, hereby give our consent to be appointed as the ",
       { continued: true },
     );
-  doc.font("Times-Bold").text("First Auditor", { continued: true });
-  doc.font("Times-Roman").text(" of ", { continued: true });
-  doc.font("Times-Bold").text(companyName, { continued: true });
-  doc.font("Times-Roman").text(" under ", { continued: true });
-  doc.font("Times-Bold").text("Section 139(6)", { continued: true });
+  doc.font(boldFont).text("First Auditor", { continued: true });
+  doc.font(bodyFont).text(" of ", { continued: true });
+  doc.font(boldFont).text(companyName, { continued: true });
+  doc.font(bodyFont).text(" under ", { continued: true });
+  doc.font(boldFont).text("Section 139(6)", { continued: true });
   doc
-    .font("Times-Roman")
+    .font(bodyFont)
     .text(
       " of the Companies Act, 2013, for the financial year commencing from ",
       { continued: true },
     );
-  doc.font("Times-Bold").text(incorporationDateDisplay, { continued: true });
-
+  doc.font(boldFont).text(incorporationDateDisplay, { continued: true });
   if (incorporationDateFormatted) {
-    doc
-      .font("Times-Roman")
-      .text(" (Date of Incorporation)", { continued: true });
+    doc.font(boldFont).text(" (Date of Incorporation)", { continued: true });
   }
-
-  doc.font("Times-Roman").text(" to ", { continued: true });
-  doc.font("Times-Bold").text(financialYearEndLabel, { continued: true });
-  doc.font("Times-Roman").text(".", { align: "justify", width: 510 });
-  currentY = doc.y + 18;
+  doc.font(bodyFont).text(" to ", { continued: true });
+  doc.font(boldFont).text(financialYearEndLabel, { continued: true });
+  doc.font(bodyFont).text(".", { align: "justify", width: contentWidth });
+  currentY = doc.y + lineStep;
 
   // --- Body Paragraph 2 ---
   doc
-    .font("Times-Roman")
-    .fontSize(10.5)
-    .text("Further, pursuant to the provisions of ", 50, currentY, {
+    .font(bodyFont)
+    .text("Further, pursuant to the provisions of ", left, currentY, {
+      width: contentWidth,
       continued: true,
-      width: 510,
     });
-  doc.font("Times-Bold").text("Section 139(6)", { continued: true });
-  doc.font("Times-Roman").text(" and ", { continued: true });
-  doc.font("Times-Bold").text("Rule 4", { continued: true });
-  doc.font("Times-Roman").text(" of the ", { continued: true });
+  doc.font(boldFont).text("Section 139(6)", { continued: true });
+  doc.font(bodyFont).text(" and ", { continued: true });
   doc
-    .font("Times-Bold")
-    .text("Companies (Audit and Auditors) Rules, 2014", { continued: true });
+    .font(boldFont)
+    .text("Rule 4 of the Companies (Audit and Auditors) Rules, 2014", {
+      continued: true,
+    });
   doc
-    .font("Times-Roman")
-    .text(", we hereby certify that:", { align: "justify", width: 510 });
-  currentY = doc.y + 12;
+    .font(bodyFont)
+    .text(", we hereby certify that:", { width: contentWidth });
+  currentY = doc.y + lineStep;
 
-  // --- Declarations (Proper List Rendering with Indentation for Wraps) ---
+  // --- Declarations ---
   const declarations = [
-    {
-      normal: "We satisfy the eligibility criteria as specified under ",
-      bold: "Section 141",
-      normalEnd: " of the Companies Act, 2013;",
-    },
-    {
-      normal:
-        "We are not disqualified from being appointed as Auditor under the provisions of the ",
-      bold: "Companies Act, 2013",
-      normalMid: ", the ",
-      bold2: "Chartered Accountants Act, 1949",
-      normalEnd: ", and the rules or regulations made thereunder;",
-    },
-    {
-      normal:
-        "The proposed appointment is in accordance with the provisions of the ",
-      bold: "Companies Act, 2013",
-      normalEnd: ";",
-    },
-    {
-      normal:
-        "The proposed appointment is within the limits laid down under the Act;",
-    },
-    {
-      normal:
-        "There are no pending proceedings relating to professional misconduct against the firm or any of its partners under the ",
-      bold: "Chartered Accountants Act, 1949",
-      normalEnd: ".",
-    },
+    [
+      {
+        text: "We satisfy the eligibility criteria as specified under ",
+        bold: false,
+      },
+      { text: "Section 141", bold: true },
+      { text: " of the Companies Act, 2013;", bold: false },
+    ],
+    [
+      {
+        text: "We are not disqualified from being appointed as Auditor under the provisions of the ",
+        bold: false,
+      },
+      { text: "Companies Act, 2013", bold: true },
+      { text: ", the ", bold: false },
+      { text: "Chartered Accountants Act, 1949", bold: true },
+      {
+        text: ", and the rules or regulations made thereunder;",
+        bold: false,
+      },
+    ],
+    [
+      {
+        text: "The proposed appointment is in accordance with the provisions of the Companies Act, 2013;",
+        bold: false,
+      },
+    ],
+    [
+      {
+        text: "The proposed appointment is within the limits laid down under the Act;",
+        bold: false,
+      },
+    ],
+    [
+      {
+        text: "There are no pending proceedings relating to professional misconduct against the firm or any of its partners under the Chartered Accountants Act, 1949.",
+        bold: false,
+      },
+    ],
   ];
 
-  declarations.forEach((decl, index) => {
-    const number = `${index + 1}. `;
-    const numWidth = 25;
-    const bodyWidth = 485;
+  const listTextX = left + 36;
+  const listTextWidth = contentWidth - 36;
 
-    // Draw number at margin
-    doc.font("Times-Roman").text(number, 50, currentY, { width: numWidth });
-
-    // Draw body text indented
-    const bodyX = 50 + numWidth;
-    let textY = currentY;
-
+  declarations.forEach((runs, index) => {
     doc
-      .font("Times-Roman")
-      .text(decl.normal, bodyX, textY, {
-        continued: !!decl.bold,
-        width: bodyWidth,
-        align: "justify",
-      });
-    if (decl.bold) {
-      doc.font("Times-Bold").text(decl.bold, { continued: true });
-      if (decl.normalMid) {
-        doc.font("Times-Roman").text(decl.normalMid, { continued: true });
-        doc.font("Times-Bold").text(decl.bold2, { continued: true });
+      .font(bodyFont)
+      .fontSize(bodySize)
+      .fillColor(blackColor)
+      .text(`${index + 1}.`, left + 18, currentY, { lineBreak: false });
+
+    runs.forEach((run, runIndex) => {
+      const isLast = runIndex === runs.length - 1;
+      doc.font(run.bold ? boldFont : bodyFont);
+      if (runIndex === 0) {
+        doc.text(run.text, listTextX, currentY, {
+          width: listTextWidth,
+          continued: !isLast,
+        });
+      } else {
+        doc.text(run.text, { continued: !isLast });
       }
-      doc.font("Times-Roman").text(decl.normalEnd, { align: "justify" });
-    }
-
-    // Update Y based on the rendered body height plus some spacing
-    currentY = doc.y + 8;
+    });
+    currentY = doc.y;
   });
-
-  currentY += 12;
+  currentY += lineStep;
 
   // --- Closing Request ---
   doc
-    .font("Times-Roman")
+    .font(bodyFont)
     .text(
       "We request you to kindly take the above on record and do the needful.",
-      50,
+      left,
       currentY,
-      { align: "justify", width: 510 },
+      { width: contentWidth },
     );
-  currentY = doc.y + 18;
+  currentY = doc.y + lineStep;
 
   // --- Closing ---
-  doc.text("Thanking You,", 50, currentY);
-  doc.text("Yours faithfully,", 50, doc.y);
-  currentY = doc.y + 18;
+  doc.text("Thanking You,", left, currentY, { width: contentWidth });
+  doc.text("Yours faithfully,", { width: contentWidth });
+  currentY = doc.y + lineStep;
 
   // --- Signatory Section ---
-  doc
-    .font("Times-Bold")
-    .fontSize(11)
-    .text("For BRAHMANADA & CO.", 50, currentY);
-  doc.font("Times-Roman").text("Chartered Accountants", 50, doc.y);
-  currentY = doc.y + 8;
+  const signatoryTop = currentY;
+  doc.text(`For ${firmShortName.toUpperCase()}`, left, currentY, {
+    width: contentWidth,
+  });
+  doc.text("Chartered Accountants", { width: contentWidth });
 
-  // --- Signature and Stamp Images - Larger sizes ---
-  const signatureY = currentY;
   try {
     if (fs.existsSync(signaturePath)) {
-      doc.image(signaturePath, 50, signatureY, { width: 100 });
+      doc.image(signaturePath, 36, signatoryTop + 27.5, {
+        width: 160.3,
+        height: 49.4,
+      });
     }
-
     if (fs.existsSync(stampPath)) {
-      doc.image(stampPath, 170, signatureY - 5, { width: 80 });
+      doc.image(stampPath, 211.8, signatoryTop + 11.9, {
+        width: 94.4,
+        height: 82.4,
+      });
     }
   } catch (err) {
     console.error("Error loading signature/stamp:", err);
   }
-  currentY += 60;
+
+  // Leave room for the signature and stamp images before the partner details
+  currentY = signatoryTop + 6 * lineStep;
 
   // --- Partner Details ---
-  // NORMAL: "FRN: 315153E"
-  // BOLD: "CA SUSANTA KUMAR SWAIN"
-  // NORMAL: Rest of details
-  // FIXED DATE: Dynamic from board resolution date
-  doc.font("Times-Roman").fontSize(10).text("FRN: 315153E", 50, currentY);
-  doc.font("Times-Bold").text("CA SUSANTA KUMAR SWAIN", 50, doc.y);
-  doc.font("Times-Roman").text("Partner", 50, doc.y);
-  doc.text("Membership No: 065257", 50, doc.y);
-  doc.text(`Place: Bhubaneswar`, 50, doc.y);
-  doc.text(`Date: ${fixedSignDate}`, 50, doc.y);
+  doc.font(bodyFont).fontSize(bodySize).fillColor(blackColor);
+  doc.text(`FRN: ${firmDetails.firmRegistrationNumber}`, left, currentY, { width: contentWidth });
+  doc.text(firmDetails.proprietorName.toUpperCase(), { width: contentWidth });
+  doc.text(`Membership No: ${firmDetails.membershipNumber}`, { width: contentWidth });
+  doc.text("Place: Kolkata", { width: contentWidth });
+  doc.text(`Date: ${fixedSignDate}`, { width: contentWidth });
 
-  // --- Footer (at bottom of page) - Larger font, centered ---
-  // NORMAL: All text (blue color)
+  // --- Footer (at bottom of page) ---
   doc
-    .fontSize(10)
-    .fillColor(footerColor)
-    .text(
-      "PLOT NO. 119, MADHUSUDAN NAGAR, UNIT-IV, BHUBANESWAR – 751001, ODISHA",
-      50,
-      780,
-      { align: "center", width: 510 },
-    );
+    .font(boldFont)
+    .fontSize(11)
+    .fillColor(blackColor)
+    .text(firmDetails.firmAddress.toUpperCase(), left, 820, {
+      align: "center",
+      width: contentWidth,
+    });
 
   doc.end();
 };
@@ -955,34 +946,8 @@ export const generateAuditorsReport = async (customer, data, res) => {
   const doc = new PDFDocument({ margin: 50, size: "A4", bufferPages: true });
   doc.pipe(res);
 
-  // Fetch Firm Details from SystemSetting
-  let firmDetails = {
-    firmName: "M/s. JAGJYOT SINGH AND ASSOCIATES.",
-    firmRegistrationNumber: "333567E",
-    firmAddress:
-      "PLOT 51, BLOCK BB – 102, SHANTIPALLY, SARAT PARK, KOLKATA – 700107",
-    proprietorName: "CA Jagjyot Singh",
-    membershipNumber: "319799",
-  };
-
-  try {
-    const { default: SystemSetting } =
-      await import("../models/SystemSetting.model.js");
-    const settings = await SystemSetting.findOne();
-    if (settings) {
-      firmDetails = {
-        firmName: settings.firmName || firmDetails.firmName,
-        firmRegistrationNumber:
-          settings.firmRegistrationNumber || firmDetails.firmRegistrationNumber,
-        firmAddress: settings.firmAddress || firmDetails.firmAddress,
-        proprietorName: settings.proprietorName || firmDetails.proprietorName,
-        membershipNumber:
-          settings.membershipNumber || firmDetails.membershipNumber,
-      };
-    }
-  } catch (e) {
-    console.error("Error fetching firm settings:", e);
-  }
+  // Firm / CA details come from Settings → Firm Details (editable in the CRM)
+  const firmDetails = await getFirmDetails();
 
   const reportDate = data.date
     ? new Date(data.date).toLocaleDateString("en-IN", {
