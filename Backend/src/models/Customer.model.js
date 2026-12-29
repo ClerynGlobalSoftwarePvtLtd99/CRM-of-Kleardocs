@@ -79,6 +79,10 @@ const customerSchema = new mongoose.Schema(
     saleBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     leadId: { type: mongoose.Schema.Types.ObjectId, ref: "Lead" },
     active: { type: Boolean, default: true },
+    auditorName: { type: String }, // per-customer auditor for Board Resolution
+    auditorMembershipNumber: { type: String },
+    auditorFirm: { type: String },
+    auditorFirmRegistrationNumber: { type: String },
     refreshToken: { type: String, select: false } // stored for token rotation; excluded from normal queries
   },
   { timestamps: true }

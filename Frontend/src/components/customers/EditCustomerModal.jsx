@@ -180,6 +180,25 @@ const EditCustomerModal = ({ customer, onClose, onUpdate }) => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-bg-tertiary">
             <div className="fieldset-input">
+              <span className="fieldset-label">Auditor Name (Board Resolution)</span>
+              <input name="auditorName" value={formData.auditorName || ''} onChange={handleChange} placeholder="Default: Mr. SUNIL MURMURIA" />
+            </div>
+            <div className="fieldset-input">
+              <span className="fieldset-label">Auditor Membership No</span>
+              <input name="auditorMembershipNumber" value={formData.auditorMembershipNumber || ''} onChange={handleChange} placeholder="Default: 052943" />
+            </div>
+            <div className="fieldset-input">
+              <span className="fieldset-label">Auditor Firm</span>
+              <input name="auditorFirm" value={formData.auditorFirm || ''} onChange={handleChange} placeholder="Default: M/S. MURMURIA & ASSOCIATES" />
+            </div>
+            <div className="fieldset-input">
+              <span className="fieldset-label">Auditor Firm Reg. No</span>
+              <input name="auditorFirmRegistrationNumber" value={formData.auditorFirmRegistrationNumber || ''} onChange={handleChange} placeholder="Default: 316188E" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-bg-tertiary">
+            <div className="fieldset-input">
               <span className="fieldset-label">Username</span>
               <input name="username" value={formData.username} onChange={handleChange} />
             </div>

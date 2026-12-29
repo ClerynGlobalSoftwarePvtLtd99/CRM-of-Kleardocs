@@ -125,12 +125,17 @@ export const generateBoardResolution = async (customer, data, res) => {
     " ",
   );
 
-  const director =
-    customer.directors && customer.directors.length > 0
+  const director = customer.directors && customer.directors.length > 0
       ? customer.directors[0]
       : {};
   const directorName = (director.name || "DIRECTOR NAME").toUpperCase();
   const directorDin = director.din || "DIN NOT PROVIDED";
+
+  // Auditor for the resolution: per-customer values when filled, otherwise the default.
+  const auditorName = (customer.auditorName || "").trim() || "Mr. SUNIL MURMURIA";
+  const auditorMembershipNumber = (customer.auditorMembershipNumber || "").trim() || "052943";
+  const auditorFirm = (customer.auditorFirm || "").trim() || "M/S. MURMURIA & ASSOCIATES";
+  const auditorFirmRegistrationNumber = (customer.auditorFirmRegistrationNumber || "").trim() || "316188E";
 
   const dateObj = data.date ? new Date(data.date) : new Date();
   const day = dateObj.getDate();
@@ -213,7 +218,7 @@ export const generateBoardResolution = async (customer, data, res) => {
   doc.moveDown(0.8);
 
   // --- Body Paragraph 1 ---
-  const para1 = `RESOLVED THAT Pursuant to the provisions of section 139 and 142 of the companies Act, 2013 read with Rule 3 of the companies (Audit and Auditors) Rules, 2014 and other applicable provisions of the companies Act, 2013 read with rules made thereunder (including any statutory modification(s) or re-enactment there of for the time being in force) , consent of the Board be and is hereby accorded to appoint Mr. Susanta Kumar Swain, Membership Number - 065257 Firm M/s. BRAHMANANDA & CO. (Firm Registration No- 315153E) as First Auditors of the company to hold office till the conclusion of the First Annual General Meeting of the company, to examine and audit the accounts of the company, on such remuneration as may be mutually agreed upon between ${directorName}, Director of the company and the Auditors.`;
+  const para1 = `RESOLVED THAT Pursuant to the provisions of section 139 and 142 of the companies Act, 2013 read with Rule 3 of the companies (Audit and Auditors) Rules, 2014 and other applicable provisions of the companies Act, 2013 read with rules made thereunder (including any statutory modification(s) or re-enactment there of for the time being in force) , consent of the Board be and is hereby accorded to appoint ${auditorName}, Membership Number - ${auditorMembershipNumber} Firm ${auditorFirm} (Firm Registration No- ${auditorFirmRegistrationNumber}) as First Auditors of the company to hold office till the conclusion of the First Annual General Meeting of the company, to examine and audit the accounts of the company, on such remuneration as may be mutually agreed upon between ${directorName}, Director of the company and the Auditors.`;
   doc.font("Poppins-Regular").fontSize(11).text(para1, { align: "justify" });
 
   doc.moveDown(0.8);
