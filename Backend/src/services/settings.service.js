@@ -83,10 +83,12 @@ export const getFirmDetails = async () => {
     for (const key of Object.keys(DEFAULT_FIRM_DETAILS)) {
       details[key] = resolveFirmField(key, settings[key]);
     }
+    details.signatureImage = settings.signatureImage || "";
+    details.stampImage = settings.stampImage || "";
     return details;
   } catch (e) {
     console.error("Error fetching firm settings:", e);
-    return { ...DEFAULT_FIRM_DETAILS };
+    return { ...DEFAULT_FIRM_DETAILS, signatureImage: "", stampImage: "" };
   }
 };
 
@@ -106,6 +108,23 @@ export const updateSystemSettings = async (data) => {
 
   for (const f of fields) {
       if (data[f] !== undefined) settings[f] = data[f];
+  }
+
+  for (const key of ["signatureImage", "stampImage"]) {
+    if (data[key] === undefined) continue;
+    const value = String(data[key] ?? "").trim();
+    if (value === "") {
+      settings[key] = "";
+    } else if (
+      /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(value) &&
+      value.length <= 4 * 1024 * 1024
+    ) {
+      settings[key] = value;
+    } else {
+      const err = new Error("Image must be a PNG/JPG/WebP data URL under 3 MB");
+      err.statusCode = 400;
+      throw err;
+    }
   }
 
   await settings.save();

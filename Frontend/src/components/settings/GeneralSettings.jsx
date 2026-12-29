@@ -1,6 +1,65 @@
 import React from 'react'
 import { InputGroup, SelectGroup } from './SettingsFormInputs'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Upload, RotateCcw } from 'lucide-react'
+import { toast } from 'react-hot-toast'
+import defaultSignature from '../../assets/Consent Letter/MurmuriaSignature.png'
+import defaultStamp from '../../assets/Consent Letter/MurmuriaStamp.png'
+
+const ImageUploadGroup = ({ label, id, value, defaultSrc, onChange }) => {
+  const handleFile = (e) => {
+    const file = e.target.files && e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+      toast.error('Please select a PNG, JPG or WebP image')
+      return
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Image must be under 2 MB')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => onChange({ target: { id, value: reader.result } })
+    reader.onerror = () => toast.error('Could not read the image file')
+    reader.readAsDataURL(file)
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5 col-span-1 md:col-span-2">
+      <span className="text-sm font-semibold text-[var(--color-text-primary)]">{label}</span>
+      <div className="flex items-center gap-4">
+        <div className="h-24 w-44 shrink-0 flex items-center justify-center rounded-lg border border-[var(--color-bg-tertiary)] bg-white overflow-hidden p-1">
+          <img src={value || defaultSrc} alt={label} className="max-h-full max-w-full object-contain" />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-bg-tertiary)] bg-[var(--color-bg-primary)] px-3 py-2 text-xs font-semibold text-[var(--color-text-primary)] hover:border-[var(--color-accent)] transition-colors">
+            <Upload size={14} />
+            {value ? 'Change Image' : 'Upload Image'}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="hidden"
+              onChange={handleFile}
+            />
+          </label>
+          {value && (
+            <button
+              type="button"
+              onClick={() => onChange({ target: { id, value: '' } })}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-bg-tertiary)] px-3 py-2 text-xs font-semibold text-[var(--color-text-primary)] hover:text-red-500 transition-colors cursor-pointer"
+            >
+              <RotateCcw size={14} />
+              Use Default
+            </button>
+          )}
+          <span className="text-xs text-[var(--color-text-secondary)]">
+            {value ? 'Uploaded image in use.' : 'Default image in use.'} PNG / JPG, up to 2 MB. Click &ldquo;Update Settings&rdquo; to save.
+          </span>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 const GeneralSettings = ({
   formData,
@@ -174,6 +233,20 @@ const GeneralSettings = ({
               label="Membership Number"
               id="membershipNumber"
               value={formData.membershipNumber}
+              onChange={handleChange}
+            />
+            <ImageUploadGroup
+              label="CA Signature (Consent Letter)"
+              id="signatureImage"
+              value={formData.signatureImage}
+              defaultSrc={defaultSignature}
+              onChange={handleChange}
+            />
+            <ImageUploadGroup
+              label="CA Stamp (Consent Letter)"
+              id="stampImage"
+              value={formData.stampImage}
+              defaultSrc={defaultStamp}
               onChange={handleChange}
             />
           </div>

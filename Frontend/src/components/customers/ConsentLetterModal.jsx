@@ -19,7 +19,9 @@ const ConsentLetterModal = ({ customer, onClose }) => {
     firmRegistrationNumber: settings?.firmRegistrationNumber || "316188E",
     firmAddress: settings?.firmAddress || "NETAJI NAGAR, NSC BOSE, KOLKATA, 700090",
     proprietorName: settings?.proprietorName || "CA Sunil Murmuria",
-    membershipNumber: settings?.membershipNumber || "052943"
+    membershipNumber: settings?.membershipNumber || "052943",
+    signatureImage: settings?.signatureImage || "",
+    stampImage: settings?.stampImage || "",
   };
 
   const handleDownloadPDF = async () => {

@@ -18,6 +18,11 @@ const imageToBase64 = (filePath) => {
   }
 };
 
+const dataUrlToBuffer = (dataUrl) => {
+  const match = /^data:image\/[a-z0-9.+-]+;base64,(.+)$/i.exec(String(dataUrl || "").trim());
+  return match ? Buffer.from(match[1], "base64") : null;
+};
+
 /**
  * Helper to draw a table-like structure in PDFKit
  */
@@ -901,14 +906,28 @@ export const generateConsentLetter = async (customer, data, res) => {
   });
   doc.text("Chartered Accountants", { width: contentWidth });
 
+  // Uploaded via Settings → Firm Details; bundled Murmuria assets are the fallback
+  const uploadedSignature = dataUrlToBuffer(firmDetails.signatureImage);
+  const uploadedStamp = dataUrlToBuffer(firmDetails.stampImage);
+
   try {
-    if (fs.existsSync(signaturePath)) {
+    if (uploadedSignature) {
+      doc.image(uploadedSignature, 36, signatoryTop + 27.5, {
+        width: 160.3,
+        height: 49.4,
+      });
+    } else if (fs.existsSync(signaturePath)) {
       doc.image(signaturePath, 36, signatoryTop + 27.5, {
         width: 160.3,
         height: 49.4,
       });
     }
-    if (fs.existsSync(stampPath)) {
+    if (uploadedStamp) {
+      doc.image(uploadedStamp, 211.8, signatoryTop + 11.9, {
+        width: 94.4,
+        height: 82.4,
+      });
+    } else if (fs.existsSync(stampPath)) {
       doc.image(stampPath, 211.8, signatoryTop + 11.9, {
         width: 94.4,
         height: 82.4,

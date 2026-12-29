@@ -60,6 +60,8 @@ const ConsentLetterPreview = forwardRef(({ customer, firmDetails, date }, ref) =
     membershipNumber: firmDetails?.membershipNumber?.trim() || '052943',
   };
   const firmShortName = firm.firmName.replace(/^\s*M\/s\.?\s*/i, '').trim();
+  const signatureSrc = firmDetails?.signatureImage || signature;
+  const stampSrc = firmDetails?.stampImage || stamp;
 
   // Financial year ends on 31st March following the incorporation date
   const fyRef = incorporationDate || new Date();
@@ -204,7 +206,7 @@ const ConsentLetterPreview = forwardRef(({ customer, firmDetails, date }, ref) =
         <p className="m-0">For {firmShortName.toUpperCase()}</p>
         <p className="m-0">Chartered Accountants</p>
         <img
-          src={signature}
+          src={signatureSrc}
           alt="Signature"
           style={{
             position: 'absolute',
@@ -215,7 +217,7 @@ const ConsentLetterPreview = forwardRef(({ customer, firmDetails, date }, ref) =
           }}
         />
         <img
-          src={stamp}
+          src={stampSrc}
           alt="Stamp"
           style={{
             position: 'absolute',

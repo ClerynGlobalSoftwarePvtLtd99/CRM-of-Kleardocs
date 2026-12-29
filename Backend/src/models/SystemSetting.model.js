@@ -21,7 +21,11 @@ const systemSettingSchema = new mongoose.Schema({
   firmRegistrationNumber: { type: String, default: "316188E" },
   firmAddress: { type: String, default: "NETAJI NAGAR, NSC BOSE, KOLKATA, 700090" },
   proprietorName: { type: String, default: "CA Sunil Murmuria" },
-  membershipNumber: { type: String, default: "052943" }
+  membershipNumber: { type: String, default: "052943" },
+
+  // Uploaded CA signature and stamp (data URLs) used on the Consent Letter
+  signatureImage: { type: String, default: "" },
+  stampImage: { type: String, default: "" }
 }, { timestamps: true });
 
 export default mongoose.model("SystemSetting", systemSettingSchema);

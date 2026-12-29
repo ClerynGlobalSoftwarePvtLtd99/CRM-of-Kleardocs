@@ -50,6 +50,8 @@ const Settings = () => {
     firmAddress: '',
     proprietorName: '',
     membershipNumber: '',
+    signatureImage: '',
+    stampImage: '',
   })
 
   // Load settings from backend on mount
@@ -85,6 +87,8 @@ const Settings = () => {
         firmAddress: settings.firmAddress || '',
         proprietorName: settings.proprietorName || '',
         membershipNumber: settings.membershipNumber || '',
+        signatureImage: settings.signatureImage || '',
+        stampImage: settings.stampImage || '',
       })
     }
   }, [settings])
